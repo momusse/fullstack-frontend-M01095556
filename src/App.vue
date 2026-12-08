@@ -3,6 +3,8 @@ import { ref, computed, onMounted } from "vue";
 import { getLessons } from "./api";
 
 const lessons = ref([]);
+const cart = ref([]);
+const showCart = ref(false);
 const sortBy = ref("subject");
 const sortOrder = ref("asc");
 
@@ -37,35 +39,98 @@ function getLessonIcon(subject) {
   };
   return icons[subject] || "fa-solid fa-graduation-cap";
 }
+
+function addToCart(lesson) {
+  if (lesson.spaces > 0) {
+    lesson.spaces--;
+    cart.value.push({
+      cartItemId: Date.now() + Math.random(),
+      id: lesson.id,
+      subject: lesson.subject,
+      location: lesson.location,
+      price: lesson.price,
+    });
+  }
+}
+
+// Toggles between the lessons list and the shopping cart view
+function toggleCart() {
+  showCart.value = !showCart.value;
+}
+
+// Removes an item from the cart and restores 1 space to the original lesson
+function removeFromCart(index) {
+  const removedItem = cart.value[index];
+  const originalLesson = lessons.value.find((lesson) => lesson.id === removedItem.id);
+
+  if (originalLesson) {
+    originalLesson.spaces++;
+  }
+
+  cart.value.splice(index, 1);
+}
 </script>
 
 <template>
-  <h1>After School Lessons</h1>
+  <header style="display: flex; justify-content: space-between; align-items: center;">
+    <h1>After School Lessons</h1>
+    <button
+      v-on:click="toggleCart"
+      :disabled="cart.length === 0 && !showCart"
+    >
+      <i class="fa-solid fa-cart-shopping"></i>
+      {{ showCart ? "Back to Lessons" : `Cart (${cart.length})` }}
+    </button>
+  </header>
 
-  <div style="margin-bottom: 16px;">
-    <label for="sort-by">Sort by: </label>
-    <select id="sort-by" v-model="sortBy">
-      <option value="subject">Subject</option>
-      <option value="location">Location</option>
-      <option value="price">Price</option>
-      <option value="spaces">Spaces</option>
-    </select>
+  <hr />
 
-    <label for="sort-order" style="margin-left: 12px;">Order: </label>
-    <select id="sort-order" v-model="sortOrder">
-      <option value="asc">Ascending</option>
-      <option value="desc">Descending</option>
-    </select>
+  <!-- LESSONS VIEW -->
+  <div v-if="!showCart">
+    <div style="margin-bottom: 16px;">
+      <label for="sort-by">Sort by: </label>
+      <select id="sort-by" v-model="sortBy">
+        <option value="subject">Subject</option>
+        <option value="location">Location</option>
+        <option value="price">Price</option>
+        <option value="spaces">Spaces</option>
+      </select>
+
+      <label for="sort-order" style="margin-left: 12px;">Order: </label>
+      <select id="sort-order" v-model="sortOrder">
+        <option value="asc">Ascending</option>
+        <option value="desc">Descending</option>
+      </select>
+    </div>
+
+    <div v-for="lesson in sortedLessons" :key="lesson.id">
+      <h2>
+        <i :class="getLessonIcon(lesson.subject)" style="margin-right: 8px;"></i>
+        {{ lesson.subject }}
+      </h2>
+      <p>Location: {{ lesson.location }}</p>
+      <p>Price: £{{ lesson.price }}</p>
+      <p>Spaces: {{ lesson.spaces }}</p>
+
+      <button v-on:click="addToCart(lesson)" :disabled="lesson.spaces === 0">
+        {{ lesson.spaces === 0 ? "Out of Stock" : "Add to Cart" }}
+      </button>
+      <hr />
+    </div>
   </div>
 
-  <div v-for="lesson in sortedLessons" :key="lesson.id">
-    <h2>
-      <i :class="getLessonIcon(lesson.subject)" style="margin-right: 8px;"></i>
-      {{ lesson.subject }}
-    </h2>
-    <p>Location: {{ lesson.location }}</p>
-    <p>Price: £{{ lesson.price }}</p>
-    <p>Spaces: {{ lesson.spaces }}</p>
-    <hr />
+  <!-- SHOPPING CART VIEW -->
+  <div v-else>
+    <h2>Shopping Cart</h2>
+
+    <p v-if="cart.length === 0">Your cart is empty.</p>
+
+    <div v-for="(item, index) in cart" :key="item.cartItemId">
+      <h3>{{ item.subject }}</h3>
+      <p>Location: {{ item.location }}</p>
+      <p>Price: £{{ item.price }}</p>
+      <button v-on:click="removeFromCart(index)">Remove</button>
+      <hr />
+    </div>
   </div>
 </template>
