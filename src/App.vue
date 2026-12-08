@@ -8,6 +8,10 @@ const showCart = ref(false);
 const sortBy = ref("subject");
 const sortOrder = ref("asc");
 
+const customerName = ref("");
+const customerPhone = ref("");
+const orderMessage = ref("");
+
 onMounted(async () => {
   lessons.value = await getLessons();
 });
@@ -53,12 +57,11 @@ function addToCart(lesson) {
   }
 }
 
-// Toggles between the lessons list and the shopping cart view
 function toggleCart() {
   showCart.value = !showCart.value;
+  orderMessage.value = "";
 }
 
-// Removes an item from the cart and restores 1 space to the original lesson
 function removeFromCart(index) {
   const removedItem = cart.value[index];
   const originalLesson = lessons.value.find((lesson) => lesson.id === removedItem.id);
@@ -68,6 +71,27 @@ function removeFromCart(index) {
   }
 
   cart.value.splice(index, 1);
+}
+
+const isNameValid = computed(() => {
+  return /^[A-Za-z\s]+$/.test(customerName.value.trim());
+});
+
+const isPhoneValid = computed(() => {
+  return /^[0-9]+$/.test(customerPhone.value.trim());
+});
+
+const canCheckout = computed(() => {
+  return isNameValid.value && isPhoneValid.value && cart.value.length > 0;
+});
+
+function checkout() {
+  if (!canCheckout.value) return;
+
+  orderMessage.value = "Order submitted successfully!";
+  cart.value = [];
+  customerName.value = "";
+  customerPhone.value = "";
 }
 </script>
 
@@ -119,11 +143,15 @@ function removeFromCart(index) {
     </div>
   </div>
 
-  <!-- SHOPPING CART VIEW -->
+  <!-- SHOPPING CART & CHECKOUT VIEW -->
   <div v-else>
     <h2>Shopping Cart</h2>
 
-    <p v-if="cart.length === 0">Your cart is empty.</p>
+    <p v-if="orderMessage" style="color: green; font-weight: bold;">
+      {{ orderMessage }}
+    </p>
+
+    <p v-if="cart.length === 0 && !orderMessage">Your cart is empty.</p>
 
     <div v-for="(item, index) in cart" :key="item.cartItemId">
       <h3>{{ item.subject }}</h3>
@@ -131,6 +159,21 @@ function removeFromCart(index) {
       <p>Price: £{{ item.price }}</p>
       <button v-on:click="removeFromCart(index)">Remove</button>
       <hr />
+    </div>
+
+    <h3>Checkout</h3>
+    <div>
+      <p>
+        <label>Name: </label>
+        <input v-model="customerName" type="text" placeholder="Letters only" />
+      </p>
+      <p>
+        <label>Phone: </label>
+        <input v-model="customerPhone" type="text" placeholder="Numbers only" />
+      </p>
+      <button v-on:click="checkout" :disabled="!canCheckout">
+        Checkout
+      </button>
     </div>
   </div>
 </template>
