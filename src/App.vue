@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
-import { getLessons } from "./api";
+import { API_URL, getLessons, createOrder, updateLessonSpaces } from "./api";
 
 const lessons = ref([]);
 const cart = ref([]);
@@ -40,6 +40,12 @@ function getLessonIcon(subject) {
     English: "fa-solid fa-book",
     Science: "fa-solid fa-flask",
     History: "fa-solid fa-landmark",
+    Art: "fa-solid fa-palette",
+    Music: "fa-solid fa-music",
+    Coding: "fa-solid fa-code",
+    French: "fa-solid fa-language",
+    Drama: "fa-solid fa-masks-theater",
+    PE: "fa-solid fa-person-running",
   };
   return icons[subject] || "fa-solid fa-graduation-cap";
 }
@@ -49,7 +55,7 @@ function addToCart(lesson) {
     lesson.spaces--;
     cart.value.push({
       cartItemId: Date.now() + Math.random(),
-      id: lesson.id,
+      _id: lesson._id,
       subject: lesson.subject,
       location: lesson.location,
       price: lesson.price,
@@ -64,7 +70,7 @@ function toggleCart() {
 
 function removeFromCart(index) {
   const removedItem = cart.value[index];
-  const originalLesson = lessons.value.find((lesson) => lesson.id === removedItem.id);
+  const originalLesson = lessons.value.find((lesson) => lesson._id === removedItem._id);
 
   if (originalLesson) {
     originalLesson.spaces++;
@@ -85,8 +91,27 @@ const canCheckout = computed(() => {
   return isNameValid.value && isPhoneValid.value && cart.value.length > 0;
 });
 
-function checkout() {
+async function checkout() {
   if (!canCheckout.value) return;
+
+  // Build order object for POST /orders
+  const orderData = {
+    name: customerName.value.trim(),
+    phone: customerPhone.value.trim(),
+    lessonIDs: cart.value.map((item) => item._id),
+    spaces: cart.value.length,
+  };
+
+  await createOrder(orderData);
+
+  // Update remaining spaces in MongoDB for each unique lesson in the cart
+  const uniqueIds = [...new Set(cart.value.map((item) => item._id))];
+  for (const id of uniqueIds) {
+    const lesson = lessons.value.find((l) => l._id === id);
+    if (lesson) {
+      await updateLessonSpaces(lesson._id, lesson.spaces);
+    }
+  }
 
   orderMessage.value = "Order submitted successfully!";
   cart.value = [];
@@ -127,11 +152,17 @@ function checkout() {
       </select>
     </div>
 
-    <div v-for="lesson in sortedLessons" :key="lesson.id">
+    <div v-for="lesson in sortedLessons" :key="lesson._id">
       <h2>
         <i :class="getLessonIcon(lesson.subject)" style="margin-right: 8px;"></i>
         {{ lesson.subject }}
       </h2>
+      <img
+        :src="`${API_URL}/images/${lesson.image}`"
+        :alt="lesson.subject"
+        width="40"
+        height="40"
+      />
       <p>Location: {{ lesson.location }}</p>
       <p>Price: £{{ lesson.price }}</p>
       <p>Spaces: {{ lesson.spaces }}</p>

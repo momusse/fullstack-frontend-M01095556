@@ -1,27 +1,24 @@
-export async function testServer() {
-  try {
-    const response = await fetch("https://fullstack-backend-m01095556.onrender.com/");
-    const data = await response.text();
-    return data;
-  } catch (error) {
-    return "Error connecting to server";
-  }
-}
-
-export async function getMessage() {
-  try {
-    const response = await fetch("https://fullstack-backend-m01095556.onrender.com/api/message");
-    const data = await response.json();
-    return data.msg;
-  } catch (error) {
-    return "Error fetching message";
-  }
-}
+export const API_URL = "https://fullstack-backend-m01095556.onrender.com";
 
 export async function getLessons() {
-  const response = await fetch(
-    "https://fullstack-backend-m01095556.onrender.com/api/lessons"
-  );
+  const response = await fetch(`${API_URL}/lessons`);
+  return await response.json();
+}
 
-  return response.json();
+export async function createOrder(orderData) {
+  const response = await fetch(`${API_URL}/orders`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(orderData),
+  });
+  return await response.json();
+}
+
+export async function updateLessonSpaces(lessonId, newSpaces) {
+  const response = await fetch(`${API_URL}/lessons/${lessonId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ spaces: newSpaces }),
+  });
+  return await response.json();
 }
