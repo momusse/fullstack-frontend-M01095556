@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
-import { API_URL, getLessons, createOrder, updateLessonSpaces } from "./api";
+import { API_URL, getLessons, searchLessons, createOrder, updateLessonSpaces } from "./api";
 
 const lessons = ref([]);
 const cart = ref([]);
@@ -155,7 +155,7 @@ async function checkout() {
     placeholder="Search subject, location, price..."
     />
     </div>
-    
+
     <div style="margin-bottom: 16px;">
       <label for="sort-by">Sort by: </label>
       <select id="sort-by" v-model="sortBy">
