@@ -7,6 +7,15 @@ const cart = ref([]);
 const showCart = ref(false);
 const sortBy = ref("subject");
 const sortOrder = ref("asc");
+const searchQuery = ref("");
+
+async function handleSearch() {
+  if (searchQuery.value.trim() === "") {
+    lessons.value = await getLessons();
+  } else {
+    lessons.value = await searchLessons(searchQuery.value);
+  }
+}
 
 const customerName = ref("");
 const customerPhone = ref("");
@@ -136,6 +145,17 @@ async function checkout() {
 
   <!-- LESSONS VIEW -->
   <div v-if="!showCart">
+    <div style="margin-bottom: 12px;">
+  <label for="search-input">Search: </label>
+  <input
+    id="search-input"
+    v-model="searchQuery"
+    v-on:input="handleSearch"
+    type="text"
+    placeholder="Search subject, location, price..."
+    />
+    </div>
+    
     <div style="margin-bottom: 16px;">
       <label for="sort-by">Sort by: </label>
       <select id="sort-by" v-model="sortBy">
